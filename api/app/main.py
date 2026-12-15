@@ -23,4 +23,4 @@ def health():
 
 @app.post("/predict")
 def predict(flow: Flow):
-    return {"label": "BENIGN"}  
+    return {"label": "BENIGN"}

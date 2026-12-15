@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 
-client = TestClient(app)  
+client = TestClient(app)
 
 # Prawdziwy wiersz z danych (poniedziałek, ruch BENIGN)
 SAMPLE_FILE = Path(__file__).parent / "sample_flow.json"
@@ -28,7 +28,8 @@ def test_predict_wrong_type():
     bad = {**SAMPLE, "Flow Duration": "abc"}  # kopia SAMPLE z jedną zepsutą wartością
     response = client.post("/predict", json=bad)
     assert response.status_code == 422
-    
+
+
 def test_predict_missing_feature():
     bad = dict(SAMPLE)
     del bad["Flow Duration"]

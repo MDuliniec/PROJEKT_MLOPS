@@ -11,18 +11,18 @@ import sys
 from pathlib import Path
 
 csv_path = Path(sys.argv[1])
-api_dir = Path(__file__).resolve().parent.parent 
+api_dir = Path(__file__).resolve().parent.parent
 
 with open(csv_path, newline="", encoding="latin-1") as f:
     reader = csv.reader(f)
-    header = [name.strip() for name in next(reader)] 
+    header = [name.strip() for name in next(reader)]
 
     for row in reader:
-        values = dict(zip(header, row))  
+        values = dict(zip(header, row))
         if values["Label"] != "BENIGN":
             continue
         numbers = {k: float(v) for k, v in values.items() if k != "Label"}
-        if all(math.isfinite(x) for x in numbers.values()): 
+        if all(math.isfinite(x) for x in numbers.values()):
             break
 
 features = list(numbers.keys())
