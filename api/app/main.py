@@ -4,7 +4,6 @@ from pathlib import Path
 from fastapi import FastAPI
 from pydantic import ConfigDict, create_model
 
-
 FEATURES_FILE = Path(__file__).parent / "features.json"
 FEATURES = json.loads(FEATURES_FILE.read_text(encoding="utf-8"))
 
