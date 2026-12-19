@@ -1,0 +1,6 @@
+apiVersion: v2
+name: ids-api
+description: REST API for network intrusion detection (CIC-IDS2017)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

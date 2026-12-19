@@ -1,0 +1,34 @@
+replicaCount: 2
+
+image:
+  repository: ghcr.io/mduliniec/projekt_mlops-api
+  tag: latest
+  pullPolicy: IfNotPresent
+
+containerPort: 8000
+runAsUser: 10001
+
+# Nazwy zmiennych do uzgodnienia z Oliwierem (ładowanie modelu z rejestru MLflow)
+model:
+  trackingUri: http://mlflow.mlops.svc.cluster.local:5000
+  name: ids-model
+  alias: champion
+
+extraEnv: []
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: true
+  className: traefik
+  host: api.192.168.56.10.nip.io
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
