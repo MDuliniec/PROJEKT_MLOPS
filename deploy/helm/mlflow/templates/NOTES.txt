@@ -1,0 +1,9 @@
+MLflow is starting in namespace {{ .Release.Namespace }}.
+
+In-cluster tracking URI:
+  http://{{ include "mlflow.fullname" . }}.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.service.port }}
+{{- if .Values.ingress.enabled }}
+
+Web UI:
+  http://{{ .Values.ingress.host }}
+{{- end }}
