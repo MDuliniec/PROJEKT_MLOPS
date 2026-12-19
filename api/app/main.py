@@ -1,26 +1,46 @@
-import json
-from pathlib import Path
+import os
 
+import mlflow
+import pandas as pd
 from fastapi import FastAPI
 from pydantic import ConfigDict, create_model
 
-FEATURES_FILE = Path(__file__).parent / "features.json"
-FEATURES = json.loads(FEATURES_FILE.read_text(encoding="utf-8"))
 
-Flow = create_model(
-    "Flow",
-    __config__=ConfigDict(extra="forbid"),
-    **{name: (float, ...) for name in FEATURES},
-)
-
-app = FastAPI()
+def load_model():
+    """Wczytuje model z rejestru MLflow. Skąd i jaki – mówią zmienne środowiskowe."""
+    tracking_uri = os.environ.get("MLFLOW_TRACKING_URI", "http://127.0.0.1:5000")
+    name = os.environ.get("MODEL_NAME", "ids-model")
+    alias = os.environ.get("MODEL_ALIAS", "champion")
+    mlflow.set_tracking_uri(tracking_uri)
+    return mlflow.pyfunc.load_model(f"models:/{name}@{alias}")
 
 
-@app.get("/health")
-def health():
-    return {"status": "ok"}
+def build_app(model, features):
+    """Buduje API wokół podanego modelu i listy cech, które ten model przyjmuje."""
+    # "Formularz" budowany z listy cech: każda cecha to wymagana liczba
+    Flow = create_model(
+        "Flow",
+        __config__=ConfigDict(extra="forbid"),  # nieznane pole -> błąd 422
+        **{name: (float, ...) for name in features},
+    )
+
+    app = FastAPI()
+
+    @app.get("/health")
+    def health():
+        return {"status": "ok"}
+
+    @app.post("/predict")
+    def predict(flow: Flow):
+        table = pd.DataFrame([flow.model_dump()])
+        label = model.predict(table)[0]
+        return {"label": str(label)}
+
+    return app
 
 
-@app.post("/predict")
-def predict(flow: Flow):
-    return {"label": "BENIGN"}
+def create_app():
+    """Start usługi: wczytaj model z MLflow, odczytaj z niego listę cech, zbuduj API."""
+    model = load_model()
+    features = model.metadata.get_input_schema().input_names()
+    return build_app(model, features)
