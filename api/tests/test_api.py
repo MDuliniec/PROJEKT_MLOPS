@@ -77,6 +77,7 @@ def test_predict_infinity_rejected():
     response = make_client().post("/predict", content=body, headers=headers)
     assert response.status_code == 422
 
+
 def test_metrics_count_predictions():
     client = make_client(FakeModel(label="TEST"))
     client.post("/predict", json=SAMPLE)
