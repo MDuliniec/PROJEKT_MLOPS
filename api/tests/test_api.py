@@ -69,3 +69,10 @@ def test_predict_unknown_feature():
     bad = {**SAMPLE, "Bledna cecha": 1}
     response = make_client().post("/predict", json=bad)
     assert response.status_code == 422
+
+
+def test_predict_infinity_rejected():
+    body = json.dumps({**SAMPLE, "Flow Bytes/s": float("inf")})
+    headers = {"Content-Type": "application/json"}
+    response = make_client().post("/predict", content=body, headers=headers)
+    assert response.status_code == 422

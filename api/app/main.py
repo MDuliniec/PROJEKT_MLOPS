@@ -1,8 +1,9 @@
+import math
 import os
 
 import mlflow
 import pandas as pd
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import ConfigDict, create_model
 
 
@@ -32,7 +33,12 @@ def build_app(model, features):
 
     @app.post("/predict")
     def predict(flow: Flow):
-        table = pd.DataFrame([flow.model_dump()])
+        values = flow.model_dump()
+        if not all(math.isfinite(v) for v in values.values()):
+            raise HTTPException(
+                status_code=422, detail="Wartości nie mogą być inf ani NaN"
+            )
+        table = pd.DataFrame([values])
         label = model.predict(table)[0]
         return {"label": str(label)}
 
