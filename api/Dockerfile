@@ -21,4 +21,5 @@ USER 10001:10001
 EXPOSE 8000
 
 # create_app() to fabryka (w main.py nie ma gotowego obiektu app), stąd --factory
-CMD ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
+# --timeout-keep-alive 120: dłużej niż 90 s w Traefiku, inaczej zdarzają się błędy 502
+CMD ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--timeout-keep-alive", "120"]
