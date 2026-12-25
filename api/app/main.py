@@ -1,10 +1,17 @@
 import math
 import os
+import time
 
 import mlflow
 import pandas as pd
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request, Response
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from pydantic import ConfigDict, create_model
+
+# Liczniki dla Prometheusa: co się dzieje z zapytaniami na /predict
+REQUESTS = Counter("ids_requests_total", "Liczba zapytań na /predict", ["status"])
+LATENCY = Histogram("ids_request_seconds", "Czas odpowiedzi /predict w sekundach")
+PREDICTIONS = Counter("ids_predictions_total", "Odpowiedzi modelu", ["label"])
 
 
 def load_model():
@@ -27,6 +34,24 @@ def build_app(model, features):
 
     app = FastAPI()
 
+    @app.middleware("http")
+    async def measure(request: Request, call_next):
+        if request.url.path != "/predict":
+            return await call_next(request)
+        start = time.perf_counter()
+        status = 500  # zostanie, jeśli kod niżej się wywali
+        try:
+            response = await call_next(request)
+            status = response.status_code
+            return response
+        finally:
+            LATENCY.observe(time.perf_counter() - start)
+            REQUESTS.labels(status=str(status)).inc()
+
+    @app.get("/metrics")
+    def metrics():
+        return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
     @app.get("/health")
     def health():
         return {"status": "ok"}
@@ -39,8 +64,9 @@ def build_app(model, features):
                 status_code=422, detail="Wartości nie mogą być inf ani NaN"
             )
         table = pd.DataFrame([values])
-        label = model.predict(table)[0]
-        return {"label": str(label)}
+        label = str(model.predict(table)[0])
+        PREDICTIONS.labels(label=label).inc()
+        return {"label": label}
 
     return app
 
