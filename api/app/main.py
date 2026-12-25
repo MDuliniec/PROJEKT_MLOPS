@@ -28,7 +28,7 @@ def build_app(model, features):
     app = FastAPI()
 
     @app.get("/health")
-    def health():
+    async def health():  # poza kolejką zapytań do modelu
         return {"status": "ok"}
 
     @app.post("/predict")
